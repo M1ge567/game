@@ -1,1 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Путь к Кремлю — игра по основам российской государственности</title>
+<meta name="claude:search" content="Командная викторина для 2–3 игроков по предмету «Основы российской государственности». Игроки по очереди отвечают на вопросы о Конституции, власти, истории, символах и ценностях и зарабатывают очки. Тёмный и светлый режимы, интерфейс карточной настольной игры.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#1d2433;--mute:#667085;--line:#e1dbd0;--p1:#c8252d;--p2:#1f5fbf;--p3:#1f8a4c;--ok:#1f8a4c;--bad:#c8252d;--acc:#1d2433;--accink:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171f;--card:#1e222d;--ink:#eceef3;--mute:#9aa3b5;--line:#313748;--p1:#ef5b62;--p2:#5b9bf0;--p3:#4cc283;--ok:#4cc283;--bad:#ef5b62;--acc:#eceef3;--accink:#14171f}}
+:root[data-theme="dark"]{--bg:#14171f;--card:#1e222d;--ink:#eceef3;--mute:#9aa3b5;--line:#313748;--p1:#ef5b62;--p2:#5b9bf0;--p3:#4cc283;--ok:#4cc283;--bad:#ef5b62;--acc:#eceef3;--accink:#14171f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 28px/1.2 Georgia,"Times New Roman",serif;margin:8px 0 6px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:12px 14px;text-align:left;width:100%}
+button:hover:not(:disabled){border-color:var(--ink)}
+.primary{background:var(--acc);color:var(--accink);text-align:center;font-weight:600;border-color:var(--acc)}
+.seg{display:flex;gap:8px;margin:8px 0 14px}.seg button{text-align:center}
+.seg button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+input{font:inherit;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:8px}
+label{font-size:14px;color:var(--mute)}
+.score{display:flex;gap:8px;margin-bottom:14px}
+.pl{flex:1;border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);min-width:0}
+.pl.act{border-color:var(--c)}
+.pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c)}
+.pl span{font-size:22px;font-weight:700}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:4px}.bar i{display:block;height:100%;background:var(--c);border-radius:3px;transition:width .4s}
+.meta{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;margin-bottom:8px}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;border:1px solid var(--line);font-size:13px}
+.q{font:600 20px/1.35 Georgia,serif;margin:6px 0 16px}
+.opts{display:grid;gap:8px}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--card))}
+.opts button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,var(--card))}
+.fb{margin:14px 0;padding:12px;border-radius:10px;background:var(--bg);border-left:4px solid var(--c,var(--line))}
+.big{text-align:center;padding:10px 0}.big .em{font-size:48px}
+.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const COL=["var(--p1)","var(--p2)","var(--p3)"];
+// [категория, сложность(очки), вопрос, варианты, верный индекс, пояснение]
+const Q=[
+["Конституция",1,"Когда была принята действующая Конституция РФ?",["12 декабря 1993 г.","12 июня 1990 г.","9 мая 1945 г.","1 января 2000 г."],0,"Конституция принята всенародным голосованием 12 декабря 1993 года."],
+["Конституция",1,"Кто, согласно Конституции, является носителем суверенитета и единственным источником власти в России?",["Президент","Многонациональный народ","Государственная Дума","Правительство"],1,"Так сказано в статье 3 Конституции."],
+["Конституция",1,"Что Конституция РФ признаёт высшей ценностью?",["Государство","Экономический рост","Человека, его права и свободы","Территориальную целостность"],2,"Статья 2: человек, его права и свободы являются высшей ценностью."],
+["Конституция",2,"Как определяет Россию статья 1 Конституции?",["Унитарная монархия","Демократическое федеративное правовое государство с республиканской формой правления","Конфедерация республик","Социалистическое государство"],1,"Это определение даёт первая статья Конституции."],
+["Конституция",2,"С какого возраста граждане РФ имеют право избирать?",["16 лет","18 лет","21 года","25 лет"],1,"Активное избирательное право — с 18 лет."],
+["Власть",1,"Какой орган составляет вместе с Государственной Думой Федеральное Собрание?",["Совет Безопасности","Конституционный Суд","Совет Федерации","Государственный совет"],2,"Федеральное Собрание — парламент РФ из двух палат."],
+["Власть",1,"На какие ветви делится государственная власть в России?",["Центральная и региональная","Законодательная, исполнительная и судебная","Военная и гражданская","Федеральная и муниципальная"],1,"Принцип разделения властей закреплён в статье 10."],
+["Власть",2,"Сколько депутатов в Государственной Думе?",["225","300","450","600"],2,"В Государственной Думе 450 депутатов."],
+["Власть",2,"На какой срок избирается Президент РФ?",["4 года","5 лет","6 лет","7 лет"],2,"С 2008 года срок полномочий — шесть лет."],
+["Власть",3,"С какого возраста гражданин может быть избран Президентом РФ?",["30 лет","35 лет","40 лет","45 лет"],1,"Нужно также постоянно проживать в России не менее 25 лет."],
+["Власть",3,"Какой суд проверяет соответствие законов Конституции?",["Верховный Суд","Арбитражный суд","Конституционный Суд","Суд присяжных"],2,"Это основная функция Конституционного Суда РФ."],
+["Символы",1,"Какие цвета у государственного флага России сверху вниз?",["Красный, синий, белый","Белый, синий, красный","Синий, белый, красный","Белый, красный, синий"],1,"Белый, синий, красный — триколор."],
+["Символы",1,"Какая птица изображена на гербе России?",["Одноглавый орёл","Сокол","Двуглавый орёл","Журавль"],2,"На гербе — золотой двуглавый орёл."],
+["Символы",2,"Когда отмечается День России?",["9 мая","12 июня","4 ноября","1 сентября"],1,"12 июня — день принятия Декларации о государственном суверенитете (1990)."],
+["Символы",2,"Чья музыка лежит в основе современного гимна РФ?",["Чайковского","Глинки","Александрова","Шостаковича"],2,"Музыка А. В. Александрова, текст С. В. Михалкова (2000)."],
+["История",1,"Кто крестил Русь в 988 году?",["Князь Владимир","Иван Грозный","Пётр I","Александр Невский"],0,"Князь Владимир Святославич ввёл христианство как государственную религию."],
+["История",2,"В каком году состоялась Куликовская битва?",["1240","1380","1480","1612"],1,"1380 год, русским войском командовал Дмитрий Донской."],
+["История",2,"Что произошло в 1613 году?",["Отмена крепостного права","Основание Москвы","Избрание на царство Михаила Романова","Принятие Соборного уложения"],2,"Земский собор избрал Михаила Фёдоровича — началась династия Романовых."],
+["История",2,"Кто провозгласил Россию империей в 1721 году?",["Иван III","Пётр I","Екатерина II","Николай I"],1,"После Северной войны Пётр I принял титул императора."],
+["История",2,"Какой монарх отменил крепостное право в 1861 году?",["Александр II","Николай II","Пётр III","Александр III"],0,"Александр II, реформа 1861 года."],
+["История",3,"Кто был первым Президентом Российской Федерации?",["М. С. Горбачёв","Б. Н. Ельцин","В. В. Путин","Д. А. Медведев"],1,"Борис Ельцин избран в 1991 году."],
+["Ценности",1,"Что отмечается 4 ноября?",["День Победы","День народного единства","День Конституции","День защитника Отечества"],1,"Праздник связан с событиями 1612 года — освобождением Москвы народным ополчением."],
+["Ценности",2,"Какой язык является государственным на всей территории РФ?",["Церковнославянский","Русский","Русский и английский","Любой язык народов России"],1,"Статья 68 Конституции."],
+["Ценности",2,"Сколько народов живёт в России (примерно)?",["Около 50","Около 100","Более 190","Более 500"],2,"Россия — многонациональная страна, по переписи более 190 народов."],
+["Ценности",3,"Каким документом в 2022 г. утверждены Основы госполитики по сохранению традиционных российских духовно-нравственных ценностей?",["Указом Президента № 809","Федеральным законом № 1","Постановлением Думы","Решением Госсовета"],0,"Указ Президента РФ № 809 от 9 ноября 2022 года."]
+];
+const CATS=["Все","Конституция","Власть","Символы","История","Ценности"];
+let S={}; const app=document.getElementById("app");
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function setup(){
+  S={n:2,rounds:5};
+  app.innerHTML=`<h1>Путь к Кремлю</h1>
+  <p class="sub">Викторина по основам российской государственности для 2–3 игроков. Играйте на одном экране, передавая устройство по очереди.</p>
+  <div class="card"><label>Количество игроков</label>
+  <div class="seg" id="sn"><button data-v="2" class="on">2</button><button data-v="3">3</button></div>
+  <label>Вопросов на каждого игрока</label>
+  <div class="seg" id="sr"><button data-v="5" class="on">5</button><button data-v="8">8</button><button data-v="12">12</button></div>
+  <div id="names"></div>
+  <button class="primary" id="go">Начать игру</button></div>
+  <div class="card"><b>Правила.</b> Игроки по очереди отвечают на вопросы. Лёгкий вопрос — 1 очко, средний — 2, сложный — 3. Три верных ответа подряд дают бонус +1. Побеждает тот, кто наберёт больше очков.</div>`;
+  const names=()=>{document.getElementById("names").innerHTML=[...Array(S.n)].map((_,i)=>`<label>Игрок ${i+1}</label><input maxlength="14" value="Игрок ${i+1}" data-i="${i}">`).join("")};
+  names();
+  const seg=(id,k)=>document.getElementById(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;S[k]=+b.dataset.v;[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x===b));if(k==="n")names()};
+  seg("sn","n");seg("sr","rounds");
+  document.getElementById("go").onclick=()=>{
+    const nm=[...document.querySelectorAll("#names input")].map((x,i)=>x.value.trim()||"Игрок "+(i+1));
+    S.pl=nm.map(n=>({n,pts:0,streak:0,ok:0}));S.total=S.rounds*S.n;S.turn=0;S.pool=sh(Q);S.cat="Все";pick();
+  };
+}
+function scoreboard(){
+  return `<div class="score">${S.pl.map((p,i)=>`<div class="pl ${i===S.turn%S.n?"act":""}" style="--c:${COL[i]}"><b>${esc(p.n)}</b><span>${p.pts}</span><div class="bar"><i style="width:${Math.min(100,p.pts/(S.rounds*2)*100)}%"></i></div></div>`).join("")}</div>`;
+}
+function pick(){
+  const i=S.turn%S.n,p=S.pl[i];
+  app.innerHTML=scoreboard()+`<div class="meta"><span>Ход ${S.turn+1} из ${S.total}</span></div>
+  <div class="card" style="border-color:${COL[i]}"><div class="big"><div class="em">🏛️</div><h2 style="margin:6px 0;color:${COL[i]}">Ход: ${esc(p.n)}</h2><p class="sub">Выберите тему вопроса</p></div>
+  <div class="opts">${CATS.map(c=>`<button data-c="${c}">${c==="Все"?"🎲 Случайная тема":c}</button>`).join("")}</div></div>`;
+  app.querySelector(".opts").onclick=e=>{const b=e.target.closest("button");if(b)ask(b.dataset.c)};
+}
+function ask(cat){
+  let k=S.pool.findIndex(q=>cat==="Все"||q[0]===cat);
+  if(k<0){S.pool=sh(Q);k=S.pool.findIndex(q=>cat==="Все"||q[0]===cat)}
+  const q=S.pool.splice(k,1)[0];
+  const idx=sh([0,1,2,3]);const i=S.turn%S.n;
+  app.innerHTML=scoreboard()+`<div class="meta"><span class="tag">${q[0]}</span><span>${"★".repeat(q[1])} ${q[1]} оч.</span></div>
+  <div class="card"><div class="q">${esc(q[2])}</div><div class="opts" id="o">${idx.map(j=>`<button data-j="${j}">${esc(q[3][j])}</button>`).join("")}</div><div id="fb"></div></div>`;
+  document.getElementById("o").onclick=e=>{
+    const b=e.target.closest("button");if(!b)return;const right=+b.dataset.j===q[4];
+    const p=S.pl[i];let gain=0,bonus="";
+    if(right){p.streak++;p.ok++;gain=q[1];if(p.streak%3===0){gain++;bonus=" Серия из трёх ответов — бонус +1!"}}else p.streak=0;
+    p.pts+=gain;
+    [...document.querySelectorAll("#o button")].forEach(x=>{x.disabled=true;if(+x.dataset.j===q[4])x.classList.add("ok");else if(x===b)x.classList.add("bad")});
+    S.turn++;const last=S.turn>=S.total;
+    document.getElementById("fb").innerHTML=`<div class="fb" style="--c:${right?"var(--ok)":"var(--bad)"}"><b>${right?"Верно! +"+gain:"Неверно."}</b>${bonus}<br>${esc(q[5])}</div><button class="primary" id="nx">${last?"Показать итоги":"Передать ход: "+esc(S.pl[S.turn%S.n].n)}</button>`;
+    document.getElementById("nx").onclick=()=>last?end():pick();
+  };
+}
+function end(){
+  const r=S.pl.map((p,i)=>({...p,i})).sort((a,b)=>b.pts-a.pts);
+  const tie=r.filter(x=>x.pts===r[0].pts).length>1;
+  app.innerHTML=`<div class="card big"><div class="em">🏆</div><h1>${tie?"Ничья!":"Победитель: "+esc(r[0].n)}</h1><p class="sub">Игра окончена</p></div>
+  <div class="card">${r.map((p,k)=>`<div class="row"><span style="color:${COL[p.i]}"><b>${k+1}. ${esc(p.n)}</b></span><span>${p.pts} оч. · верных: ${p.ok}/${S.rounds}</span></div>`).join("")}</div>
+  <button class="primary" id="again">Сыграть ещё раз</button>`;
+  document.getElementById("again").onclick=setup;
+}
+setup();
+</script>
+</body>
+</html>
 
